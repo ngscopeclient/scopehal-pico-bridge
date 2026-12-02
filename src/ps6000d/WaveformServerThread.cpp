@@ -34,6 +34,7 @@
  */
 #include "ps6000d.h"
 #include <string.h>
+#include "../xptools/TimeUtil.h"
 
 using namespace std;
 
@@ -119,6 +120,10 @@ void WaveformServerThread()
 			continue;
 		}
 
+		double t1 = GetTime();
+		double t2;
+		double t3;
+
 		size_t interval;
 		map<size_t, bool> channelOn;
 		bool msoPodEnabled[2];
@@ -155,6 +160,9 @@ void WaveformServerThread()
 			}
 			if(PICO_OK != status)
 				LogFatal("psXXXXStop failed (code 0x%x)\n", status);
+
+			t2 = GetTime();
+			//LogDebug("delta 2 1 %.3f ms\n", (t2 - t1) * 1000);
 
 			//Verify it's actually stopped
 
@@ -249,6 +257,9 @@ void WaveformServerThread()
 				g_memDepthChanged = false;
 			}
 
+			t3 = GetTime();
+			//LogDebug("delta 3 2 %.3f ms\n", (t3 - t2) * 1000);
+
 			//Download the data from the scope
 			numSamples = g_captureMemDepth;
 			numSamples_int = g_captureMemDepth;
@@ -303,6 +314,9 @@ void WaveformServerThread()
 					numchans ++;
 			}
 		}
+
+		double t4 = GetTime();
+		LogDebug("delta 4 3 GetValues %.3f ms\n", (t4 - t3) * 1000);
 
 		//Do *not* hold mutex while sending data to the client
 		//This can take a long time and we don't want to block the control channel
@@ -401,6 +415,9 @@ void WaveformServerThread()
 				}
 			}
 		}
+
+		double t5 = GetTime();
+		LogDebug("delta 5 4 socketpush %.3f ms\n", (t5 - t4) * 1000);
 
 		//Need mutex here to update global state
 		{
